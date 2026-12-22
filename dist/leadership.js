@@ -9,7 +9,7 @@ function lessonArticle(i){
  '<h3>Where it gets tricky</h3><p>'+esc(x.limit)+'</p>'+
  '<h3>Try this with your team</h3><p>'+esc(x.action)+'</p>'+
  '<div class="lessonEnd">'+caption('One thing to remember')+esc(x.takeaway)+'</div>'+
- '<h3>Explore the ideas</h3>'+lesson(x.refs)+'</article>'
+ '<h3>Explore the ideas</h3>'+lesson(i,x.refs)+'</article>'
 }
 function revisitLesson(i){
  return '<details class="revisit"><summary>Lesson · '+esc(chapterLessons[i].title)+'</summary>'+lessonArticle(i)+'</details>'
@@ -23,7 +23,10 @@ function lessonText(i){
  const x=chapterLessons[i]
  return ['Episode lesson · '+x.title,x.hook,x.idea,x.theory,x.mechanism,x.exampleTitle,x.example,
  'Where it gets tricky',x.limit,'Try this with your team',x.action,'One thing to remember',x.takeaway,
- ...x.refs.map(k=>library[k][0]+' — '+library[k][2])].join('\n\n')
+ ...Object.keys(episodeNotes[i]).map(k=>{
+  const {title,type,url,body}=toolNote(i,k)
+  return [title+' · '+type,...body,url].join('\n\n')
+ })].join('\n\n')
 }
 
 function careerAssessment(){

@@ -134,8 +134,13 @@ function allocation(q,a,i=run.i){
  return {name,result,skill:q.skill,words:q.question}
 }
 function choose(q,c){return q.items?allocation(q,c):q.options[c]}
-function lesson(keys){
- return keys.map(k=>{let [title,type,url,...body]=library[k];return `<details><summary>${title}</summary><div class="lesson">${caption(type)}${body.map(t=>'<p>'+t+'</p>').join('')}<a target="_blank" href="${url}" rel="noopener noreferrer">Read the source</a></div></details>`}).join('')
+function toolNote(i,key){
+ const [title,type,url,definition]=library[key]
+ const [opening,application]=episodeNotes[i][key]
+ return {title,type,url,body:[opening,definition,application]}
+}
+function lesson(i,keys){
+ return keys.map(k=>{const {title,type,url,body}=toolNote(i,k);return `<details><summary>${title}</summary><div class="lesson">${caption(type)}${body.map(t=>'<p>'+esc(t)+'</p>').join('')}<a target="_blank" href="${url}" rel="noopener noreferrer">Read the source</a></div></details>`}).join('')
 }
 const practice=[
 "You’ve just got on the train and your phone is about to die. What two lines would you send a colleague so they can finish Monday’s report without you?",
@@ -158,13 +163,13 @@ function reflection(){
 }
 function mentor(){
  let probe=['What would have to happen for you to say, “I’m okay with missing this deadline”?','Did the person get a say in how they learned?','Who else was counting on you, and what would you say to them about the choice you made?','What else was on your mind? Imagine a colleague you respect disagrees with you. What would they say?'][cur.reason]
- return caption('Private coaching')+'<h2>With Mr. Ahmad</h2>'+message(11,scene.coach)+'<p>'+probe+'</p>'+note('reply','Your response')+'<h3>Tools for this decision</h3>'+lesson(scene.tools).replace('<details>','<details open>')+next('See a worked example')
+ return caption('Private coaching')+'<h2>With Mr. Ahmad</h2>'+message(11,scene.coach)+'<p>'+probe+'</p>'+note('reply','Your response')+'<h3>Tools for this decision</h3>'+lesson(run.i,scene.tools).replace('<details>','<details open>')+next('See a worked example')
 }
 function log(e,i,notes=false){
  return e.decisions.map((v,k)=>`<div class="entry">${caption(v.skill)}<b>${esc(v.name)}</b><p>${esc(v.result)}</p>${badge(assess(i,k,e).level)}<p>${esc(assess(i,k,e).why)}</p>${notes&&e.notes['d'+k]?'<blockquote>'+esc(e.notes['d'+k])+'</blockquote>':''}</div>`).join('')
 }
 function review(){
- return caption('Episode '+num(run.i)+' · '+episodes[run.i][0])+'<h2>Your review with Mr. Ahmad</h2>'+episodeReview(run.i,cur)+'<h3>Could you explain your decision to a colleague?</h3><p>Try telling them what you did, why you did it and how you’d know if it worked. How much of that can you explain right now? Only you see this self-check.</p>'+['I’m still unsure','I can explain part of it','I can explain all three'].map((v,k)=>btn('rate:'+k,v,cur.rating===k?'chip selected':'chip')).join('')+note('lesson','What would you do differently?')+'<h3>Revisit the tools</h3>'+lesson(scene.tools)+next('Read the episode lesson')
+ return caption('Episode '+num(run.i)+' · '+episodes[run.i][0])+'<h2>Your review with Mr. Ahmad</h2>'+episodeReview(run.i,cur)+'<h3>Could you explain your decision to a colleague?</h3><p>Try telling them what you did, why you did it and how you’d know if it worked. How much of that can you explain right now? Only you see this self-check.</p>'+['I’m still unsure','I can explain part of it','I can explain all three'].map((v,k)=>btn('rate:'+k,v,cur.rating===k?'chip selected':'chip')).join('')+note('lesson','What would you do differently?')+'<h3>Revisit the tools</h3>'+lesson(run.i,scene.tools)+next('Read the episode lesson')
 }
 function content(){
  switch(run.phase){
@@ -221,7 +226,7 @@ function directory(){
  show('People at Tepi','<p>Tepi helps people in Kuala Lumpur reserve things online and pick them up at a local shop. Product decides what we publish, Operations makes sure the shops can deliver what we promise, and Growth negotiates the deals. Here’s who you’ll be working with.</p>'+people.map(([name,role,bio],i)=>`<details><summary>${face(i)}<span>${name}<small>${who(i,run.i)}${i===0&&run.history[4]?.decisions[1]?.choice===2?' · Former employee':''}</small></span></summary><p>${bio}</p></details>`).join(''))
 }
 function journal(){
- show('Decision journal','<p>Saved privately in this browser. Your writing is never graded automatically. The journal export includes your private notes.</p>'+run.history.map((e,i)=>e.inherited?'':'<details><summary>'+num(i)+' · '+episodes[i][0]+'</summary>'+log(e,i,true)+weekLog(i,e)+(e.done||i===run.i&&run.phase==='takeaway'?revisitLesson(i):'')+(e.score!=null?'<details><summary>Mr. Ahmad’s review · '+scoreText(e.score)+'</summary>'+episodeReview(i,e)+'</details>':'')+Object.entries(e.notes).filter(([k])=>!/^d\d+$/.test(k)).map(([k,v])=>'<p><b>'+k+'</b> '+esc(v)+'</p>').join('')+((e.done||i===run.i&&['mentor','example','drill','transfer','review','end'].includes(run.phase))?lesson(episode(i,run.history).tools):'')+'</details>').join('')+btn('download','Export private journal','primary','book'))
+ show('Decision journal','<p>Saved privately in this browser. Your writing is never graded automatically. The journal export includes your private notes.</p>'+run.history.map((e,i)=>e.inherited?'':'<details><summary>'+num(i)+' · '+episodes[i][0]+'</summary>'+log(e,i,true)+weekLog(i,e)+(e.done||i===run.i&&run.phase==='takeaway'?revisitLesson(i):'')+(e.score!=null?'<details><summary>Mr. Ahmad’s review · '+scoreText(e.score)+'</summary>'+episodeReview(i,e)+'</details>':'')+Object.entries(e.notes).filter(([k])=>!/^d\d+$/.test(k)).map(([k,v])=>'<p><b>'+k+'</b> '+esc(v)+'</p>').join('')+((e.done||i===run.i&&['mentor','example','drill','transfer','review','takeaway','end'].includes(run.phase))?lesson(i,episode(i,run.history).tools):'')+'</details>').join('')+btn('download','Export private journal','primary','book'))
 }
 function download(){
  const plain=run.history.map((e,i)=>e.inherited?'':[num(i)+' — '+episodes[i][0],episodes[i][1],e.score!=null?reviewExport(i,e):'',...e.decisions.map((v,k)=>v.name+' — '+v.words+'\n'+(e.notes['d'+k]?'My expectation: '+e.notes['d'+k]+'\n':'')+v.result+exportFeedback(i,e,k)),weekExport(i,e),e.done?exportPractice(i,e):'',e.done||i===run.i&&run.phase==='takeaway'?lessonText(i):'',...Object.entries(e.notes).filter(([k])=>!/^d\d+$/.test(k)).map(([k,v])=>k+': '+v),e.done?'Workplace practice: '+episode(i,run.history).task:'',e.rating!=null?'Self-assessment: '+['I’m still unsure','I can explain part of it','I can explain all three'][e.rating]:''].join('\n\n')).join('\n\n———\n\n')
